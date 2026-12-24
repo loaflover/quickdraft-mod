@@ -79,7 +79,7 @@ public final class Quickdraft {
                                 .executes(c -> test(c.getSource(), IntegerArgumentType.getInteger(c, "scale"))))));
     }
 
-    /** Draws the same blank map both ways where the player stands, and compares time and colours. */
+    /** Draws the same blank map both ways where the player stands, and compares the time, and the colours after every tick. */
     private static int test(CommandSourceStack source, int scale) throws CommandSyntaxException {
         ServerLevel level = source.getLevel();
         if (!conflict().isEmpty()) {
@@ -94,27 +94,34 @@ public final class Quickdraft {
         long[] time = new long[2];
         boolean same = true;
         int rounds = 12;
+        int ticks = 32;
+        int filled = 0;
         for (int round = -4; round < rounds; round++) {
-            byte[][] colors = new byte[2][];
+            byte[][][] colors = new byte[2][ticks][];
             for (int way = 0; way < 2; way++) {
                 MapItemSavedData map = MapItemSavedData.createFresh(player.getX(), player.getZ(), (byte) scale, true, false, level.dimension());
                 bypass = way == 0;
-                long start = System.nanoTime();
                 try {
-                    for (int tick = 0; tick < 32; tick++) ((MapItem) Items.FILLED_MAP).update(level, player, map);
+                    for (int tick = 0; tick < ticks; tick++) {
+                        long start = System.nanoTime();
+                        ((MapItem) Items.FILLED_MAP).update(level, player, map);
+                        // The first rounds load chunks and warm up, so they do not count.
+                        if (round >= 0) time[way] += System.nanoTime() - start;
+                        colors[way][tick] = map.colors.clone();
+                    }
                 } finally {
                     bypass = false;
                 }
-                // The first rounds load chunks and warm up, so they do not count.
-                if (round >= 0) time[way] += System.nanoTime() - start;
-                colors[way] = map.colors;
             }
-            same &= Arrays.equals(colors[0], colors[1]);
+            same &= Arrays.deepEquals(colors[0], colors[1]);
+            filled = ticks;
+            while (filled > 1 && Arrays.equals(colors[0][filled - 2], colors[0][ticks - 1])) filled--;
         }
-        double game = time[0] / 1e6 / rounds / 32;
-        double ours = time[1] / 1e6 / rounds / 32;
-        String text = String.format(Locale.ROOT, "Map scale %d: game %.3f ms per tick, Quickdraft %.3f ms, %.1f times faster, colours %s.",
-                scale, game, ours, game / ours, same ? "identical" : "DIFFERENT");
+        double game = time[0] / 1e6 / rounds / ticks;
+        double ours = time[1] / 1e6 / rounds / ticks;
+        String text = String.format(Locale.ROOT, "Map scale %d: game %.3f ms per tick, Quickdraft %.3f ms, %.1f times faster. Colours after every tick: %s. "
+                        + "A blank map here is full after %d tick(s) in the normal game.",
+                scale, game, ours, game / ours, same ? "identical" : "DIFFERENT", filled);
         source.sendSuccess(() -> Component.literal(text), false);
         LOG.info(text);
         return same ? 1 : 0;

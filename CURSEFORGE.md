@@ -17,10 +17,11 @@ Quickdraft does the same drawing with less work.
 
 - In our tests, maps were drawn 1.5 to 2 times as fast in most cases, and up to 4 times at the smallest map scale.
 - The colours were identical in every comparison, at every map scale.
+- A blank map fills in as quickly as it does without the mod. The server just works less for it.
 - It only speeds up maps. If nobody on your server holds one, you will notice nothing.
 
 **Check it yourself:** stand anywhere and type `/quickdraft test`. It draws the same map both ways, compares every
-pixel and prints the times. The server pauses for a few seconds while it runs.
+pixel after every tick and prints the times. The server pauses for a few seconds while it runs.
 
 **Good to know**
 

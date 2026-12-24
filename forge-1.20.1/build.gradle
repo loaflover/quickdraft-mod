@@ -1,0 +1,9 @@
+plugins { id 'net.neoforged.moddev.legacyforge' }
+apply from: rootProject.file('gradle/common.gradle')
+legacyForge { version = forge_120 }
+mixin {
+    add sourceSets.main, 'quickdraft.refmap.json'
+    config 'quickdraft.mixins.json'
+}
+dependencies { annotationProcessor 'org.spongepowered:mixin:0.8.5:processor' }
+jar { manifest.attributes(['MixinConfigs': 'quickdraft.mixins.json']) }
